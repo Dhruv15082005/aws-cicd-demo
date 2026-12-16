@@ -14,15 +14,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Upload Files to EC2
-        uses: easingthemes/ssh-deploy@main
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
-          REMOTE_HOST: ${{ secrets.HOST_DNS }}
-          REMOTE_USER: ${{ secrets.USERNAME }}
-          TARGET: ${{ secrets.TARGET_DIR }}
-
-      - name: Execute Commands on Server
+      - name: Prepare EC2 Server
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST_DNS }}
@@ -33,6 +25,24 @@ jobs:
             sudo apt install apache2 -y
             sudo systemctl enable apache2
             sudo systemctl start apache2
-            sudo mkdir -p /var/www/html
-            sudo cp -r /home/ubuntu/website/* /var/www/html/
+            sudo mkdir -p /home/ubuntu/website
+            sudo chown ubuntu:ubuntu /home/ubuntu/website
+
+      - name: Upload Files to EC2
+        uses: easingthemes/ssh-deploy@main
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
+          REMOTE_HOST: ${{ secrets.HOST_DNS }}
+          REMOTE_USER: ${{ secrets.USERNAME }}
+          TARGET: ${{ secrets.TARGET_DIR }}
+
+      - name: Copy Website to Apache
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_DNS }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            sudo cp -a /home/ubuntu/website/. /var/www/html/
             sudo systemctl restart apache2
+            sudo systemctl status apache2 --no-pager
