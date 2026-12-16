@@ -34,5 +34,5 @@ jobs:
             sudo systemctl enable apache2
             sudo systemctl start apache2
             sudo mkdir -p /var/www/html
-            sudo cp -r /home/ubuntu/website/. /var/www/html/
+            sudo cp -r /home/ubuntu/website/* /var/www/html/
             sudo systemctl restart apache2
